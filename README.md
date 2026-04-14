@@ -1,15 +1,15 @@
 # Guide: Installer custom moduler i Bitfocus Companion (companion-pi)
 
 Denne guide beskriver hvordan du installerer custom Companion-moduler fra GitHub
-på din Linux-server (adesk-server / 192.168.30.156) som kører companion-pi.
+paa en Linux-server som koerer companion-pi.
 
 ---
 
 ## Forudsaetninger
 
-- SSH-adgang til serveren (PuTTY, terminal, etc.)
-- Modulet skal ligge på GitHub (eller som en mappe med korrekt struktur)
-- Node.js og npm skal vaere installeret (er det allerede)
+- SSH-adgang til serveren
+- Modulet skal ligge paa GitHub (eller som en mappe med korrekt struktur)
+- Node.js og npm skal vaere installeret paa serveren
 
 ---
 
@@ -17,13 +17,17 @@ på din Linux-server (adesk-server / 192.168.30.156) som kører companion-pi.
 
 ### 1. SSH ind paa serveren
 
-Abn en terminal og forbind:
+Aabn en terminal og forbind:
 
 ```
-ssh adesk-server@192.168.30.156
+ssh BRUGERNAVN@SERVER-IP
 ```
 
-Password: (dit password)
+Eksempel:
+
+```
+ssh minbruger@192.168.1.100
+```
 
 ---
 
@@ -40,27 +44,29 @@ cd /opt/companion-module-dev
 ### 3. Klon modulet fra GitHub
 
 ```
-sudo git clone https://github.com/BRUGERNAVN/MODUL-NAVN.git
+sudo git clone https://github.com/GITHUB-BRUGERNAVN/MODUL-NAVN.git
 ```
 
 Eksempel:
 
 ```
-sudo git clone https://github.com/benjahj/companion-module-shelly-dali-dimmer.git
+sudo git clone https://github.com/eksempel/mit-custom-modul.git
 ```
 
 ---
 
 ### 4. Ret ejerskab saa du kan koere npm
 
+Erstat `DIN-BRUGER` med dit brugernavn paa serveren:
+
 ```
-sudo chown -R adesk-server:adesk-server /opt/companion-module-dev/MODUL-NAVN
+sudo chown -R DIN-BRUGER:DIN-BRUGER /opt/companion-module-dev/MODUL-NAVN
 ```
 
 Eksempel:
 
 ```
-sudo chown -R adesk-server:adesk-server /opt/companion-module-dev/companion-module-shelly-dali-dimmer
+sudo chown -R minbruger:minbruger /opt/companion-module-dev/mit-custom-modul
 ```
 
 ---
@@ -75,7 +81,7 @@ npm install
 Eksempel:
 
 ```
-cd /opt/companion-module-dev/companion-module-shelly-dali-dimmer
+cd /opt/companion-module-dev/mit-custom-modul
 npm install
 ```
 
@@ -83,7 +89,9 @@ npm install
 
 ### 6. Ret runtime-version i manifest (hvis noedvendigt)
 
-Companion-pi kraever `node22`. Hvis modulet er bygget til `node18`, skal du rette det:
+Companion-pi kraever `node22`. Hvis modulet er bygget til `node18`, skal du rette det.
+
+Aabn filen:
 
 ```
 nano companion/manifest.json
@@ -103,7 +111,7 @@ Aendr den til:
 
 Gem filen (Ctrl+O, Enter, Ctrl+X).
 
-Alternativt kan du goere det med en kommando:
+Alternativt kan du goere det med en enkelt kommando:
 
 ```
 sed -i 's/node18/node22/g' companion/manifest.json
@@ -122,7 +130,7 @@ sudo chown -R companion:companion /opt/companion-module-dev/MODUL-NAVN
 Eksempel:
 
 ```
-sudo chown -R companion:companion /opt/companion-module-dev/companion-module-shelly-dali-dimmer
+sudo chown -R companion:companion /opt/companion-module-dev/mit-custom-modul
 ```
 
 ---
@@ -138,60 +146,58 @@ sudo systemctl restart companion
 ### 9. Verificer at modulet er loaded
 
 ```
-sudo journalctl -u companion --no-pager | grep -i "MODUL-SØGEORD"
+sudo journalctl -u companion --no-pager | grep -i "SOEGE-ORD"
 ```
 
 Eksempel:
 
 ```
-sudo journalctl -u companion --no-pager | grep -i shelly
+sudo journalctl -u companion --no-pager | grep -i "custom"
 ```
 
-Du bør se noget lignende:
+Du boer se noget lignende:
 
 ```
-Connection: shelly-dali-dimmer: Shelly: Shelly DALI Dimmer Gen3 (Dev)
+Connection: mit-custom-modul: Manufacturer: Product Name (Dev)
 ```
 
-`(Dev)` betyder at det er loaded fra /opt/companion-module-dev mappen.
+`(Dev)` betyder at modulet er loaded fra /opt/companion-module-dev mappen.
 
 ---
 
-## Komplet eksempel (alt i en gang)
-
-Her er alle kommandoer samlet for at installere et modul:
+## Komplet eksempel (alle kommandoer samlet)
 
 ```bash
 # SSH ind paa serveren
-ssh adesk-server@192.168.30.156
+ssh minbruger@192.168.1.100
 
 # Klon modulet
 cd /opt/companion-module-dev
-sudo git clone https://github.com/benjahj/companion-module-shelly-dali-dimmer.git
+sudo git clone https://github.com/eksempel/mit-custom-modul.git
 
-# Ret ejerskab midlertidigt
-sudo chown -R adesk-server:adesk-server companion-module-shelly-dali-dimmer
+# Ret ejerskab midlertidigt saa du kan koere npm
+sudo chown -R minbruger:minbruger mit-custom-modul
 
 # Installer dependencies
-cd companion-module-shelly-dali-dimmer
+cd mit-custom-modul
 npm install
 
 # Ret runtime til node22 (hvis noedvendigt)
 sed -i 's/node18/node22/g' companion/manifest.json
 
-# Giv ejerskab til companion
-sudo chown -R companion:companion /opt/companion-module-dev/companion-module-shelly-dali-dimmer
+# Giv ejerskab til companion-brugeren
+sudo chown -R companion:companion /opt/companion-module-dev/mit-custom-modul
 
 # Genstart Companion
 sudo systemctl restart companion
 
 # Tjek at modulet er loaded
-sudo journalctl -u companion --no-pager | grep -i shelly
+sudo journalctl -u companion --no-pager | grep -i "custom"
 ```
 
 ---
 
-## Opdater et modul
+## Opdater et eksisterende modul
 
 Hvis modulet er opdateret paa GitHub:
 
@@ -222,21 +228,7 @@ sudo journalctl -u companion --no-pager | grep -i error
 ```
 
 Typiske problemer:
+
 - **Manifest validation failed**: Runtime-type er forkert. Ret `node18` til `node22` i `companion/manifest.json`
-- **Permission denied**: Kør `sudo chown -R companion:companion /opt/companion-module-dev/MODUL-NAVN`
-- **Module not found**: npm install er ikke koert. Kør `npm install` i modul-mappen
-
----
-
-## Installerede moduler paa denne server
-
-| Modul | GitHub repo |
-|---|---|
-| Shelly DALI Dimmer | benjahj/companion-module-shelly-dali-dimmer |
-| Sonos Speakers | benjahj/Sonos-dev-modulev2 |
-| Time and Day | benjahj/Companion-TimeAndDay |
-| OCH Decoder | benjahj/och-decoder |
-| CEC Wake TV | benjahj/Cec-wake-tv |
-| Wake-on-LAN | benjahj/Wakeonlan-usermodule-companion |
-| Shelly Mini Gen3 | benjahj/Shelly-mini-gen-3-v2 |
-| dLive Feedback | benjahj/Feedback-dlive-dev |
+- **Permission denied**: Koer `sudo chown -R companion:companion /opt/companion-module-dev/MODUL-NAVN`
+- **Module not found**: npm install er ikke koert. Koer `npm install` i modul-mappen
